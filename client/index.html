@@ -46,6 +46,7 @@
       }
       .panel {
         width: min(420px, calc(100% - 48px)); padding: 24px;
+        max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box;
         border: 1px solid rgba(154, 208, 255, 0.18); border-radius: 14px;
         background: rgba(10, 16, 32, 0.86); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
         text-align: center;
@@ -61,6 +62,13 @@
       input { background: rgba(255, 255, 255, 0.06); color: #e6edf3; }
       button { cursor: pointer; background: #74e39b; color: #052112; font-weight: 800; }
       button.secondary { background: transparent; color: #e6edf3; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #ffdf7a; outline-offset: 2px; }
+      #invite-panel { position: absolute; z-index: 24; left: 16px; top: 58px; width: min(360px, calc(100% - 60px)); padding: 10px; border-radius: 10px; background: rgba(5,8,20,.94); border: 1px solid #759bbd; }
+      #invite-panel label, #invite-panel p { display: block; margin: 0 0 6px; font-size: 13px; }
+      #invite-panel input { box-sizing: border-box; width: 100%; font-size: 12px; }
+      #invite-panel button { margin-top: 6px; padding: 8px; }
+      #menu-error { color: #ffd28b; min-height: 1.4em; }
+      .explain { font-size: 13px; color: #cbd9e8; line-height: 1.4; }
       .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; color: #9fb1c6; font-size: 13px; text-align: left; }
       .key { display: flex; justify-content: space-between; gap: 10px; border: 1px solid rgba(154, 208, 255, 0.10); border-radius: 8px; padding: 6px 8px; }
       [hidden] { display: none !important; }
@@ -68,7 +76,13 @@
   </head>
   <body>
     <div id="stage">
-      <div id="status">menu</div>
+      <div id="status" role="status" aria-live="polite">menu</div>
+      <div id="invite-panel" hidden>
+        <label for="invite-link">Invite link — share with friends</label>
+        <input id="invite-link" readonly />
+        <button id="copy-invite" type="button">Copy invite link</button>
+        <p id="invite-message" role="status"></p>
+      </div>
       <div id="hud" hidden>
         <div class="row"><span class="label">Score</span><span id="hud-score" class="value">0</span></div>
         <div class="row"><span class="label">Lives</span><span id="hud-lives" class="value">3</span></div>
@@ -81,11 +95,17 @@
       <div id="menu" class="overlay">
         <div class="panel">
           <h1>AISTEROIDS</h1>
-          <p class="muted">Multiplayer arcade survival. Shoot asteroids, dodge debris, and stay in orbit.</p>
+          <p class="muted">Multiplayer arcade survival. Join other pilots or invite your friends.</p>
           <form id="play-form">
             <label for="name-input">Callsign</label>
             <input id="name-input" maxlength="18" autocomplete="off" placeholder="pilot" />
-            <button type="submit">Launch</button>
+            <button type="submit" name="mode" value="quick">Quick play — join other pilots</button>
+            <button type="submit" name="mode" value="create" class="secondary">Create a friends game</button>
+            <label for="room-input">Have an invite link or room code?</label>
+            <input id="room-input" autocomplete="off" placeholder="Paste an invite link or room code" />
+            <button type="submit" name="mode" value="join" class="secondary">Join a friends game</button>
+            <p class="explain">Anyone with your invite link can join while the room is open.</p>
+            <p id="menu-error" role="alert"></p>
           </form>
           <div class="keys">
             <div class="key"><span>Move</span><strong>W A S D</strong></div>

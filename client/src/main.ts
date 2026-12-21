@@ -2,6 +2,7 @@ import { Client, registerSerializer } from "colyseus.js";
 import {
   BOMB_RADIUS,
   EFFECT_LIFETIME_TICKS,
+  FRIENDS_ROOM_NAME,
   POWERUP_RADIUS,
   ROOM_NAME,
   SERIALIZER_ID,
@@ -95,6 +96,12 @@ const pauseScreen = required<HTMLElement>("#pause");
 const gameover = required<HTMLElement>("#gameover");
 const playForm = required<HTMLFormElement>("#play-form");
 const nameInput = required<HTMLInputElement>("#name-input");
+const roomInput = required<HTMLInputElement>("#room-input");
+const menuError = required<HTMLElement>("#menu-error");
+const invitePanel = required<HTMLElement>("#invite-panel");
+const inviteLink = required<HTMLInputElement>("#invite-link");
+const copyInvite = required<HTMLButtonElement>("#copy-invite");
+const inviteMessage = required<HTMLElement>("#invite-message");
 const restartButton = required<HTMLButtonElement>("#restart-button");
 const finalScore = required<HTMLElement>("#final-score");
 
@@ -117,9 +124,22 @@ let lastInputAt = 0;
 let renderRequested = false;
 
 nameInput.value = defaultName();
+const invitedRoom = new URLSearchParams(location.search).get("room");
+if (invitedRoom) roomInput.value = invitedRoom;
 playForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  void play(nameInput.value);
+  const button = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+  void play(nameInput.value, button?.value ?? (roomInput.value ? "join" : "quick"));
+});
+copyInvite.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(inviteLink.value);
+    inviteMessage.textContent = "Invite link copied.";
+  } catch {
+    inviteLink.focus();
+    inviteLink.select();
+    inviteMessage.textContent = "Select and copy the link above.";
+  }
 });
 restartButton.addEventListener("click", requestRestart);
 window.addEventListener("keydown", onKeyDown);
@@ -129,19 +149,39 @@ canvas.addEventListener("pointermove", onPointerMove);
 window.addEventListener("pointerup", onPointerUp);
 window.addEventListener("pointercancel", onPointerUp);
 
-async function play(name: string): Promise<void> {
+async function play(name: string, mode: string): Promise<void> {
   if (room) {
     return;
   }
 
   const joinName = normalizeName(name);
+  let roomId = roomInput.value.trim();
+  if (mode === "join") {
+    try {
+      if (roomId.startsWith("https://") || roomId.startsWith("http://")) {
+        roomId = new URL(roomId).searchParams.get("room") ?? "";
+      }
+    } catch { roomId = ""; }
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(roomId)) {
+      menuError.textContent = "Enter a valid invite link or room code.";
+      roomInput.focus();
+      return;
+    }
+  }
+  menuError.textContent = "";
+  invitePanel.hidden = true;
+  inviteMessage.textContent = "";
   audio.unlock();
   showPhase("playing", "connecting...");
   gameover.hidden = true;
 
   try {
     const client = new Client(SERVER_URL);
-    room = await client.joinOrCreate(ROOM_NAME, { name: joinName });
+    room = mode === "create"
+      ? await client.create(FRIENDS_ROOM_NAME, { name: joinName })
+      : mode === "join"
+        ? await client.joinById(roomId, { name: joinName })
+        : await client.joinOrCreate(ROOM_NAME, { name: joinName });
     sessionId = room.sessionId;
     state = room.state as unknown as GameState;
     lastEffectId = state.nextEffectId;
@@ -154,14 +194,24 @@ async function play(name: string): Promise<void> {
     room.onLeave(() => {
       room = undefined;
       sessionId = "";
+      invitePanel.hidden = true;
       showPhase("menu", "left room");
     });
+
+    if (mode === "create" || mode === "join") {
+      const link = new URL(location.origin + location.pathname);
+      link.searchParams.set("room", room.roomId);
+      inviteLink.value = link.toString();
+      invitePanel.hidden = false;
+    }
 
     showPhase("playing", `joined as ${sessionId.slice(0, 6)}`);
     requestRender();
   } catch (error) {
     room = undefined;
-    showPhase("menu", `connect failed: ${error instanceof Error ? error.message : String(error)}`);
+    const message = `Could not join: ${error instanceof Error ? error.message : String(error)}`;
+    menuError.textContent = message;
+    showPhase("menu", message);
   }
 }
 
@@ -237,8 +287,9 @@ function onKeyDown(event: KeyboardEvent): void {
 
   if (phase === "menu") {
     if (key === "enter") {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
-      void play(nameInput.value);
+      void play(nameInput.value, roomInput.value ? "join" : "quick");
     }
     return;
   }

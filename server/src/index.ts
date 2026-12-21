@@ -1,7 +1,7 @@
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { DEFAULT_PORT, ROOM_NAME, SOLO_ROOM_NAME } from "../../shared/src/constants.js";
-import { AsteroidGardenRoom, SoloAsteroidGardenRoom } from "./AsteroidGardenRoom.js";
+import { DEFAULT_PORT, FRIENDS_ROOM_NAME, ROOM_NAME, SOLO_ROOM_NAME } from "../../shared/src/constants.js";
+import { AsteroidGardenRoom, FriendsAsteroidGardenRoom, SoloAsteroidGardenRoom } from "./AsteroidGardenRoom.js";
 
 const server = new Server({
   greet: false,
@@ -9,6 +9,7 @@ const server = new Server({
 });
 
 server.define(ROOM_NAME, AsteroidGardenRoom);
+server.define(FRIENDS_ROOM_NAME, FriendsAsteroidGardenRoom);
 server.define(SOLO_ROOM_NAME, SoloAsteroidGardenRoom);
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT);

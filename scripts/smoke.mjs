@@ -5,6 +5,7 @@ import path from "node:path";
 import { Client, registerSerializer } from "colyseus.js";
 
 const ROOM_NAME = "asteroid-garden";
+const FRIENDS_ROOM_NAME = "asteroid-garden-friends";
 const SERIALIZER_ID = "asteroid-json";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -58,6 +59,9 @@ const baseUrl = `ws://localhost:${port}`;
 
 let room1;
 let room2;
+let friends1;
+let friends2;
+let quickProbe;
 let failed = false;
 
 try {
@@ -145,12 +149,22 @@ try {
   console.log(
     `smoke: joined ${baseUrl}, players=2, asteroids=${Object.keys(room1.state.asteroids ?? {}).length}, bullets=${Object.keys(room1.state.bullets ?? {}).length}, tick=${room1.state.tick}, pos=(${beforePos.x}, ${beforePos.y})->(${afterPos.x}, ${afterPos.y})`,
   );
+
+  friends1 = await withTimeout(client1.create(FRIENDS_ROOM_NAME, { name: "host" }), 10000, "timed out creating friends room");
+  friends2 = await withTimeout(client2.joinById(friends1.roomId, { name: "friend" }), 10000, "timed out joining friends room");
+  await waitFor(() => Object.keys(friends1.state.players ?? {}).length === 2, 10000, "expected two friends in one room");
+  quickProbe = await withTimeout(new Client(baseUrl).joinOrCreate(ROOM_NAME, { name: "quick" }), 10000, "timed out joining quick play");
+  if (quickProbe.roomId === friends1.roomId) throw new Error("quick play joined a friends-only room");
+  console.log("smoke: friends room joined by invite and excluded from quick play");
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? `${error.stack ?? error.message}` : error);
 } finally {
   room1?.leave();
   room2?.leave();
+  friends1?.leave();
+  friends2?.leave();
+  quickProbe?.leave();
   serverProcess.kill("SIGTERM");
 }
 

@@ -960,6 +960,13 @@ export class SoloAsteroidGardenRoom extends AsteroidGardenRoom {
   override maxClients = 1;
 }
 
+export class FriendsAsteroidGardenRoom extends AsteroidGardenRoom {
+  override async onCreate(): Promise<void> {
+    await this.setPrivate(true);
+    await super.onCreate();
+  }
+}
+
 function sanitizeName(name: string | undefined): string {
   return (name ?? "").trim().replace(/\s+/g, " ").slice(0, 18);
 }

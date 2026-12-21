@@ -1,4 +1,5 @@
 export const ROOM_NAME = "asteroid-garden";
+export const FRIENDS_ROOM_NAME = "asteroid-garden-friends";
 export const SOLO_ROOM_NAME = "asteroid-garden-solo";
 export const SERIALIZER_ID = "asteroid-json";
 export const DEFAULT_PORT = 2567;
