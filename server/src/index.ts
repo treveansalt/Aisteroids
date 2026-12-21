@@ -12,8 +12,9 @@ server.define(ROOM_NAME, AsteroidGardenRoom);
 server.define(SOLO_ROOM_NAME, SoloAsteroidGardenRoom);
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
+const host = process.env.HOST ?? "0.0.0.0";
 
-await server.listen(port);
+await server.listen(port, host);
 
 const address = (server.transport as unknown as { server?: { address?: () => unknown } })?.server?.address?.();
 const activePort =

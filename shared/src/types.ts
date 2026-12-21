@@ -5,6 +5,8 @@ import {
   type ShipColor,
 } from "./constants.js";
 
+export type { ShipColor } from "./constants.js";
+
 export type PowerUpType = (typeof POWERUP_TYPES)[number];
 
 export type AsteroidKind = "normal" | "boss";
