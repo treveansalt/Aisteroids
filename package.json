@@ -1,0 +1,32 @@
+{
+  "name": "asteroid-garden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Asteroid Garden - retro-neon multiplayer asteroids rebuilt on Colyseus with Logto (Google) auth.",
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:client": "vite",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node server/dist/server/src/index.js",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.16.5",
+    "@colyseus/schema": "^3.0.0",
+    "@colyseus/ws-transport": "^0.16.5",
+    "@logto/browser": "^3.1.2",
+    "colyseus.js": "^0.16.22",
+    "dotenv": "^17.2.4",
+    "jose": "^6.2.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.0"
+  }
+}

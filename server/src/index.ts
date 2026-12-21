@@ -1,0 +1,24 @@
+import { Server } from "@colyseus/core";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+import { DEFAULT_PORT, ROOM_NAME, SOLO_ROOM_NAME } from "../../shared/src/constants.js";
+import { AsteroidGardenRoom, SoloAsteroidGardenRoom } from "./AsteroidGardenRoom.js";
+
+const server = new Server({
+  greet: false,
+  transport: new WebSocketTransport(),
+});
+
+server.define(ROOM_NAME, AsteroidGardenRoom);
+server.define(SOLO_ROOM_NAME, SoloAsteroidGardenRoom);
+
+const port = Number(process.env.PORT ?? DEFAULT_PORT);
+
+await server.listen(port);
+
+const address = (server.transport as unknown as { server?: { address?: () => unknown } })?.server?.address?.();
+const activePort =
+  typeof address === "object" && address !== null && "port" in address
+    ? Number((address as { port?: number }).port ?? port)
+    : port;
+
+console.log(`Asteroid Garden server listening on ws://localhost:${activePort}`);
